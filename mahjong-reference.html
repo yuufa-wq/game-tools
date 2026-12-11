@@ -141,10 +141,7 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 th:not(:last-child), td:not(:last-child) { border-right: 1px solid var(--grid); }
 table.sticky thead th:first-child, table.plain thead th:first-child { border-right: 1px solid var(--vline); }
 table.sticky thead th {
-  position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + var(--tabsH, 56px));
   background: var(--fill);
-  z-index: 2;
   font-size: 12.5px;
   border-bottom: 1px solid var(--vline);
 }
@@ -622,11 +619,6 @@ summary .cnt { color: var(--muted); font-weight: 400; font-size: 13px; margin-le
     window.scrollTo(0, 0);
   }
 
-  function setTabsHeight() {
-    var el = document.getElementById('tabs');
-    document.documentElement.style.setProperty('--tabsH', el.offsetHeight + 'px');
-  }
-
   // 注釈（語をタップすると吹き出しが出る）。使い方: <span class="tip" data-tip="説明">語</span>
   var pop = null;
   var popOwner = null;
@@ -691,15 +683,13 @@ summary .cnt { color: var(--muted); font-weight: 400; font-size: 13px; margin-le
     location.hash = b.getAttribute('data-view');
   });
   window.addEventListener('hashchange', function () { show(location.hash.replace('#', '')); });
-  window.addEventListener('resize', function () { setTabsHeight(); closeTip(); });
+  window.addEventListener('resize', function () { closeTip(); });
 
   renderScore();
   renderLimit();
   renderYaku();
   enhanceTips();
   show(location.hash.replace('#', ''));
-  setTabsHeight();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(setTabsHeight);
 })();
 </script>
 </body>
