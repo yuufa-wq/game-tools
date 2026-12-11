@@ -67,6 +67,9 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 .ranks button:last-child { border-right: 0; }
 .ranks button.on { background: var(--on-bg); color: var(--on-ink); }
 .ranks button.inherit { background: var(--soft); }
+.ranks7 { grid-template-columns: repeat(6, 1fr) 1.3fr; }
+.resetrow { margin: 12px 0 0; text-align: right; }
+.reset { font: inherit; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 14px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -86,12 +89,13 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
   </section>
 
   <section class="view" id="view-calc" hidden>
+    <p class="resetrow"><button type="button" class="reset" id="resetCalc">リセット</button></p>
     <h2>チャレンジライブ</h2>
     <div class="pair">
       <label>ptボーナス<span class="inbox">+<input class="num" id="chal-pt" type="text" inputmode="decimal" enterkeyhint="next" placeholder="0">%</span></label>
       <label>アイテムボーナス<span class="inbox">+<input class="num" id="chal-item" type="text" inputmode="decimal" enterkeyhint="next" placeholder="0">%</span></label>
     </div>
-    <div class="ranks" id="rank-chal"></div>
+    <div class="ranks ranks7" id="rank-chal"></div>
     <p class="note" id="perCp"></p>
 
     <h2>通常ライブの候補</h2>
@@ -190,9 +194,9 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
       '</div><div class="ranks" id="rank-c' + i + '"></div>');
   });
 
-  function makeRanks(id, onPick) {
+  function makeRanks(id, onPick, list) {
     var el = document.getElementById(id);
-    RANKS.forEach(function (r) {
+    (list || RANKS).forEach(function (r) {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = r;
@@ -200,7 +204,7 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
       el.appendChild(b);
     });
   }
-  makeRanks('rank-chal', function (r) { chal.rank = r; });
+  makeRanks('rank-chal', function (r) { chal.rank = r; }, RANKS.concat(['無し']));
   cands.forEach(function (c, i) {
     makeRanks('rank-c' + i, function (r) { c.rank = (c.rank === r) ? null : r; });
   });
@@ -240,7 +244,7 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
     var rc = chal.rank;
     var mc = 1 + chalVal('pt') / 100, ic = 1 + chalVal('item') / 100;
     showRanks('rank-chal', rc, null);
-    document.getElementById('perCp').textContent = rc
+    document.getElementById('perCp').textContent = (rc && rc !== '無し')
       ? 'チャレンジpt 1あたり：pt ' + (CHAL[rc].pt * mc / CP_COST).toFixed(1) + '、アイテム ' + (CHAL[rc].item * ic / CP_COST).toFixed(1)
       : '';
 
@@ -255,8 +259,8 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
       var mn = 1 + eff(i, 'pt') / 100, inn = 1 + eff(i, 'item') / 100;
       var n = NORMAL[rn], cpUse = n.cp * BOOST1 / CP_COST;
       var direct = n.pt * BOOST1 * mn;
-      var fromChal = cpUse * CHAL[rc].pt * mc;
-      var item = n.item * BOOST1 * inn + cpUse * CHAL[rc].item * ic;
+      var fromChal = (rc === '無し') ? 0 : cpUse * CHAL[rc].pt * mc;
+      var item = n.item * BOOST1 * inn + ((rc === '無し') ? 0 : cpUse * CHAL[rc].item * ic);
       rows.push({ direct: direct, fromChal: fromChal, total: direct + fromChal, item: item });
     });
 
@@ -276,6 +280,7 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
         '<td' + (Math.round(x.item) === bestItem ? ' class="best"' : '') + '>' + fmt(x.item) + '</td></tr>';
     });
     document.getElementById('result').innerHTML = h + '</tbody>';
+    save();
   }
 
   // 数字の欄：入力で再計算、「次へ」で次の欄へ
@@ -289,6 +294,54 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
     });
   });
   inputs[inputs.length - 1].setAttribute('enterkeyhint', 'done');
+
+  // ---------- 自動保存 ----------
+  var SAVE_KEY = 'ournotes-event-calc-v1';
+  var suppressSave = false;
+  function save() {
+    if (suppressSave) return;
+    try {
+      var data = {
+        chalPt: document.getElementById('chal-pt').value,
+        chalItem: document.getElementById('chal-item').value,
+        chalRank: chal.rank,
+        cands: cands.map(function (c, i) {
+          return {
+            pt: document.getElementById('c' + i + '-pt').value,
+            item: document.getElementById('c' + i + '-item').value,
+            rank: c.rank
+          };
+        })
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!data) return;
+      if (typeof data.chalPt === 'string') document.getElementById('chal-pt').value = data.chalPt;
+      if (typeof data.chalItem === 'string') document.getElementById('chal-item').value = data.chalItem;
+      if (RANKS.concat(['無し']).indexOf(data.chalRank) >= 0) chal.rank = data.chalRank;
+      if (Array.isArray(data.cands)) {
+        data.cands.forEach(function (c, i) {
+          if (i >= cands.length || !c) return;
+          if (typeof c.pt === 'string') document.getElementById('c' + i + '-pt').value = c.pt;
+          if (typeof c.item === 'string') document.getElementById('c' + i + '-item').value = c.item;
+          if (RANKS.indexOf(c.rank) >= 0) cands[i].rank = c.rank;
+        });
+      }
+    } catch (e) {}
+  }
+  document.getElementById('resetCalc').addEventListener('click', function () {
+    suppressSave = true;
+    inputs.forEach(function (el) { el.value = ''; });
+    chal.rank = null;
+    cands.forEach(function (c) { c.rank = null; });
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    update();
+    suppressSave = false;
+  });
 
   // ---------- タブ ----------
   function show(name) {
@@ -307,6 +360,7 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
   });
   window.addEventListener('hashchange', function () { show(location.hash.replace('#', '')); });
 
+  load();
   update();
   show(location.hash.replace('#', ''));
 })();
