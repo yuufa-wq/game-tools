@@ -84,13 +84,14 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 .card-left { text-align: center; line-height: 1.4; flex: none; width: 56px; }
 .card-left .gekisou { display: block; font-size: 12px; color: var(--muted); }
 .card-right { flex: 1; min-width: 0; line-height: 1.4; }
-.card-right .band { display: block; font-size: 12.5px; color: var(--muted); }
+.card-right .band { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-right .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .editname { font: inherit; font-size: 12.5px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 2px 10px; margin-top: 8px; cursor: pointer; }
 .card-head input { width: 20px; height: 20px; flex: none; }
 .rare { font-weight: 700; flex: none; }
 .r-SSR { color: #8a6fd6; } .r-SR { color: #c9920a; } .r-R { color: #4a7fc9; } .r-BD { color: #e05a8a; } .r-EX { color: #1fa8a0; }
 .card-main { flex: 1; min-width: 0; }
-.card-title { font-weight: 700; }
+.card-title { font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-sub { display: block; font-size: 12.5px; color: var(--muted); }
 .type { font-weight: 700; flex: none; }
 .t-山吹 { color: #b8860b; } .t-紅赤 { color: #d43a2f; } .t-紫苑 { color: #7d4fc9; } .t-紺碧 { color: #2f5fb8; } .t-翡翠 { color: #1e9e6a; }
@@ -477,8 +478,8 @@ var SNAPS=[["tomori-90","SSR","行き交う人々","高松燈","MyGO!!!!!","COMB
       '<span class="card-left"><span class="rare r-' + x[1] + '">' + x[1] + '</span><br>' +
       '<span class="type t-' + type + '">' + type + '</span>' +
       '<span class="gekisou">' + (gekisou || '—') + '</span></span>' +
-      '<span class="card-right"><span class="card-title">' + esc(x[2]) + '</span><br>' +
-      esc(name) + '<span class="band">' + esc(band) + '</span></span>' +
+      '<span class="card-right"><span class="card-title">' + esc(x[2]) + '</span>' +
+      '<span class="name">' + esc(name) + '</span>' + '<span class="band">' + esc(band) + '</span></span>' +
       '<span class="arrow">▸</span></div>';
   }
   setupList('char', CHARS, 5, 6, function (x, isOwn) {
