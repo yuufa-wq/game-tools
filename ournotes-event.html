@@ -114,14 +114,14 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 
   <section class="view" id="view-char">
     <input class="search" id="charSearch" type="search" placeholder="名前・タイトルで検索">
-    <div class="filters" id="charFilters"></div>
+    <button type="button" class="chip" id="charFilterToggle">絞り込み</button><div class="filters" id="charFilters" hidden></div>
     <div id="charList"></div>
     <p class="count" id="charCount"></p>
   </section>
 
   <section class="view" id="view-snap" hidden>
     <input class="search" id="snapSearch" type="search" placeholder="名前・タイトルで検索">
-    <div class="filters" id="snapFilters"></div>
+    <button type="button" class="chip" id="snapFilterToggle">絞り込み</button><div class="filters" id="snapFilters" hidden></div>
     <div id="snapList"></div>
     <p class="count" id="snapCount"></p>
   </section>
@@ -410,17 +410,29 @@ var SNAPS=[["tomori-90","SSR","行き交う人々","高松燈","MyGO!!!!!","COMB
     var b = document.createElement('b');
     b.textContent = label;
     row.appendChild(b);
-    var state = { value: '' };
-    [''].concat(values).forEach(function (v) {
+    var state = { values: [] };
+    var allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'chip on';
+    allBtn.textContent = '全部';
+    allBtn.addEventListener('click', function () {
+      state.values = [];
+      var chips = row.querySelectorAll('.chip');
+      for (var k = 0; k < chips.length; k++) chips[k].classList.remove('on');
+      allBtn.classList.add('on');
+      onChange();
+    });
+    row.appendChild(allBtn);
+    values.forEach(function (v) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip' + (v === '' ? ' on' : '');
-      btn.textContent = v === '' ? '全部' : v;
+      btn.className = 'chip';
+      btn.textContent = v;
       btn.addEventListener('click', function () {
-        state.value = v;
-        var chips = row.querySelectorAll('.chip');
-        for (var k = 0; k < chips.length; k++) chips[k].classList.remove('on');
-        btn.classList.add('on');
+        var i = state.values.indexOf(v);
+        if (i >= 0) { state.values.splice(i, 1); btn.classList.remove('on'); }
+        else { state.values.push(v); btn.classList.add('on'); }
+        allBtn.classList.toggle('on', state.values.length === 0);
         onChange();
       });
       row.appendChild(btn);
@@ -435,26 +447,34 @@ var SNAPS=[["tomori-90","SSR","行き交う人々","高松燈","MyGO!!!!!","COMB
     var fType = makeFilter(fEl, 'タイプ', uniq(data, typeIdx), function () { draw(); });
     var fBand = makeFilter(fEl, 'バンド', uniq(data, bandIdx), function () { draw(); });
     var fOwn = makeFilter(fEl, '所持', ['所持', '未所持'], function () { draw(); });
-    var charNames = uniq(CHARS, 3);
+    var charNames = [];
+    uniq(CHARS, 5).forEach(function (band) {
+      CHARS.forEach(function (c) { if (c[5] === band && charNames.indexOf(c[3]) < 0) charNames.push(c[3]); });
+    });
     var fChar = makeFilter(fEl, 'キャラ', charNames, function () { draw(); });
+    document.getElementById(kind + 'FilterToggle').addEventListener('click', function () { fEl.hidden = !fEl.hidden; });
     var search = document.getElementById(kind + 'Search');
     var listEl = document.getElementById(kind + 'List');
     var countEl = document.getElementById(kind + 'Count');
     function draw() {
       var q = search.value.trim();
       var shown = 0, h = '';
-      data.slice().reverse().forEach(function (x) {
-        if (fRare.value && x[1] !== fRare.value) return;
-        if (fBand.value && x[bandIdx] !== fBand.value) return;
-        if (fType.value && x[typeIdx] !== fType.value) return;
-        if (fChar.value) {
-          var full = {'ドロリス':'三角初華/ドロリス','ティモリス':'八幡海鈴/ティモリス','アモーリス':'祐天寺にゃむ/アモーリス','モーティス':'若葉睦/モーティス','オブリビオニス':'豊川祥子/オブリビオニス'}[fChar.value] || fChar.value;
-          if (kind === 'char') { if (x[3] !== fChar.value) return; }
-          else if (x[9].split('・').indexOf(full) < 0) return;
+      data.forEach(function (x) {
+        if (fRare.values.length && fRare.values.indexOf(x[1]) < 0) return;
+        if (fBand.values.length && fBand.values.indexOf(x[bandIdx]) < 0) return;
+        if (fType.values.length && fType.values.indexOf(x[typeIdx]) < 0) return;
+        if (fChar.values.length) {
+          var fullMap = {'ドロリス':'三角初華/ドロリス','ティモリス':'八幡海鈴/ティモリス','アモーリス':'祐天寺にゃむ/アモーリス','モーティス':'若葉睦/モーティス','オブリビオニス':'豊川祥子/オブリビオニス'};
+          var hit = false;
+          fChar.values.forEach(function (v) {
+            if (kind === 'char') { if (x[3] === v) hit = true; }
+            else if (x[9].split('・').indexOf(fullMap[v] || v) >= 0) hit = true;
+          });
+          if (!hit) return;
         }
         var isOwn = !!owned[kind + ':' + x[0]];
-        if (fOwn.value === '所持' && !isOwn) return;
-        if (fOwn.value === '未所持' && isOwn) return;
+        if (fOwn.values.length === 1 && fOwn.values[0] === '所持' && !isOwn) return;
+        if (fOwn.values.length === 1 && fOwn.values[0] === '未所持' && isOwn) return;
         if (q && x.join(' ').indexOf(q) < 0) return;
         shown++;
         h += render(x, isOwn);
@@ -476,7 +496,7 @@ var SNAPS=[["tomori-90","SSR","行き交う人々","高松燈","MyGO!!!!!","COMB
       var key = kind + ':' + e.target.getAttribute('data-id');
       if (e.target.checked) owned[key] = 1; else delete owned[key];
       saveOwned();
-      if (fOwn.value) draw();
+      if (fOwn.values.length) draw();
     });
     draw();
   }
