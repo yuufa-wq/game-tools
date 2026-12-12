@@ -430,7 +430,8 @@ var SNAPS=[["tomori-90","SSR","行き交う人々","高松燈","MyGO!!!!!","COMB
   }
   function setupList(kind, data, bandIdx, typeIdx, render) {
     var fEl = document.getElementById(kind + 'Filters');
-    var fRare = makeFilter(fEl, 'レア', uniq(data, 1), function () { draw(); });
+    var rareOrder = ['SSR', 'BD', 'EX', 'SR', 'R'];
+    var fRare = makeFilter(fEl, 'レア', rareOrder.filter(function (r) { return uniq(data, 1).indexOf(r) >= 0; }), function () { draw(); });
     var fType = makeFilter(fEl, 'タイプ', uniq(data, typeIdx), function () { draw(); });
     var fBand = makeFilter(fEl, 'バンド', uniq(data, bandIdx), function () { draw(); });
     var fOwn = makeFilter(fEl, '所持', ['所持', '未所持'], function () { draw(); });
